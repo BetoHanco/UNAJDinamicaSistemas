@@ -30,3 +30,36 @@ spring:
               uri: lb://ms-pedidos
               predicates:
                   - Path=/pedido/**
+          spring:
+            cloud:
+              gateway:
+                server:
+                  webflux:
+                    globalcors:
+                      cors-configurations:
+                        '[/**]':
+                          allowedOriginPatterns: "*"
+                          allowedMethods:
+                            - GET
+                            - POST
+                            - PUT
+                            - DELETE
+                            - OPTIONS
+                          allowedHeaders: "*"
+                    discovery:
+                      locator:
+                        enabled: true
+                        lower-case-service-id: true
+                    routes:
+                      - id: ms-catalogo-service
+                        uri: lb://ms-catalogo-service
+                        predicates:
+                          - Path=/categoria/**
+                      - id: ms-productos
+                        uri: lb://ms-productos
+                        predicates:
+                          - Path=/producto/**
+                      - id: ms-pedidos
+                        uri: lb://ms-pedidos
+                        predicates:
+                          - Path=/pedido/**
