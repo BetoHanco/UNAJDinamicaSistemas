@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel de Catálogo y Productos</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success-bg: #dcfce7;
+      --success-text: #166534;
+      --error-bg: #fee2e2;
+      --error-text: #991b1b;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .container { max-width: 1150px; margin: 0 auto; }
+
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 24px; flex-wrap: wrap; gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.5rem; }
+    .badge-status {
+      padding: 6px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+      background: #e2e8f0; color: var(--text);
+    }
+    .badge-ok { background: var(--success-bg); color: var(--success-text); }
+    .badge-err { background: var(--error-bg); color: var(--error-text); }
+
+    .grid { display: grid; grid-template-columns: 1fr 1.6fr; gap: 24px; }
+    @media (max-width: 850px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card h2 { margin-top: 0; font-size: 1.15rem; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; color: var(--muted); }
+    input, select {
+      width: 100%; padding: 9px 12px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 0.95rem;
+    }
+    input:focus, select:focus { outline: 2px solid var(--primary); border-color: transparent; }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    button {
+      background: var(--primary); color: #fff; border: none; padding: 10px 16px;
+      border-radius: 8px; font-weight: 600; cursor: pointer; width: 100%; font-size: 0.95rem;
+    }
+    button:hover { background: var(--primary-hover); }
+    .btn-refresh {
+      width: auto; background: #fff; color: var(--text); border: 1px solid var(--border);
+      padding: 7px 14px; font-size: 0.85rem;
+    }
+    .btn-refresh:hover { background: #f8fafc; }
+
+    .alert {
+      padding: 10px 14px; border-radius: 8px; margin-bottom: 16px;
+      font-size: 0.9rem; display: none;
+    }
+    .alert-success { background: var(--success-bg); color: var(--success-text); display: block; }
+    .alert-error { background: var(--error-bg); color: var(--error-text); display: block; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      background: #eff6ff; color: #1d4ed8; font-weight: 600; font-size: 0.8rem;
+    }
+    .empty { text-align: center; color: var(--muted); padding: 20px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Gestión de Catálogo y Productos</h1>
+        <small style="color: var(--muted);">Conectado a API Gateway (<code>http://localhost:8080</code>)</small>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: center;">
+        <span id="statusBadge" class="badge-status">Verificando Gateway...</span>
+        <button class="btn-refresh" onclick="cargarTodo()">Actualizar</button>
+      </div>
+    </header>
+
+    <div id="mensajeGlobal" class="alert"></div>
+
+    <div class="grid">
+      <div>
+        <div class="card" style="margin-bottom: 24px;">
+          <h2>Nueva Categoría</h2>
+          <form id="formCategoria">
+            <div class="form-group">
+              <label for="catNombre">Nombre de la categoría *</label>
+              <input type="text" id="catNombre" placeholder="Ej. Periféricos" required />
+            </div>
+            <button type="submit">Guardar Categoría</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Categorías Registradas</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nombre</th>
+              </tr>
+            </thead>
+            <tbody id="tablaCategorias">
+              <tr><td colspan="2" class="empty">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <div class="card" style="margin-bottom: 24px;">
+          <h2>Nuevo Producto</h2>
+          <form id="formProducto">
+            <div class="row-2">
+              <div class="form-group">
+                <label for="prodNombre">Nombre del producto *</label>
+                <input type="text" id="prodNombre" placeholder="Ej. Teclado Mecánico" required />
+              </div>
+              <div class="form-group">
+                <label for="prodCategoria">Categoría *</label>
+                <select id="prodCategoria" required>
+                  <option value="">Selecciona una categoría...</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="prodDescripcion">Descripción</label>
+              <input type="text" id="prodDescripcion" placeholder="Ej. Switches rojos, retroiluminado" />
+            </div>
+
+            <div class="row-2">
+              <div class="form-group">
+                <label for="prodPrecio">Precio (S/) *</label>
+                <input type="number" id="prodPrecio" step="0.01" min="0.01" placeholder="250.00" required />
+              </div>
+              <div class="form-group">
+                <label for="prodStock">Stock inicial *</label>
+                <input type="number" id="prodStock" min="0" placeholder="10" required />
+              </div>
+            </div>
+
+            <button type="submit">Guardar Producto</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Inventario de Productos</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Producto</th>
+                <th>Categoría</th>
+                <th>Precio</th>
+                <th>Stock</th>
+              </tr>
+            </thead>
+            <tbody id="tablaProductos">
+              <tr><td colspan="5" class="empty">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GATEWAY_URL = "http://localhost:8080";
+    let mapaCategorias = {};
+
+    function mostrarMensaje(texto, tipo) {
+      const box = document.getElementById("mensajeGlobal");
+      box.textContent = texto;
+      box.className = "alert " + (tipo === "ok" ? "alert-success" : "alert-error");
+      setTimeout(() => { box.className = "alert"; }, 4500);
+    }
+
+    function actualizarEstado(conectado) {
+      const badge = document.getElementById("statusBadge");
+      if (conectado) {
+        badge.textContent = "Gateway Activo (8080)";
+        badge.className = "badge-status badge-ok";
+      } else {
+        badge.textContent = "Sin conexión al Gateway";
+        badge.className = "badge-status badge-err";
+      }
+    }
+
+    async function cargarCategorias() {
+      const res = await fetch(`${GATEWAY_URL}/categoria`);
+      if (!res.ok) throw new Error("No se pudieron cargar las categorías");
+      const categorias = await res.json();
+
+      mapaCategorias = {};
+      const tbody = document.getElementById("tablaCategorias");
+      const select = document.getElementById("prodCategoria");
+
+      select.innerHTML = '<option value="">Selecciona una categoría...</option>';
+
+      if (categorias.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="2" class="empty">No hay categorías aún</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = categorias.map(cat => {
+        mapaCategorias[cat.id] = cat.nombre;
+        select.innerHTML += `<option value="${cat.id}">${cat.id} - ${cat.nombre}</option>`;
+        return `<tr><td><strong>#${cat.id}</strong></td><td>${cat.nombre}</td></tr>`;
+      }).join("");
+    }
+
+    async function cargarProductos() {
+      const res = await fetch(`${GATEWAY_URL}/producto`);
+      if (!res.ok) throw new Error("No se pudieron cargar los productos");
+      const productos = await res.json();
+
+      const tbody = document.getElementById("tablaProductos");
+      if (productos.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty">No hay productos registrados</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = productos.map(p => {
+        const nombreCat = mapaCategorias[p.categoriaId] || `ID ${p.categoriaId}`;
+        return `
+          <tr>
+            <td><strong>#${p.id}</strong></td>
+            <td>
+              <div><strong>${p.nombre}</strong></div>
+              <small style="color: var(--muted);">${p.descripcion || ""}</small>
+            </td>
+            <td><span class="pill">${nombreCat}</span></td>
+            <td>S/ ${Number(p.precio).toFixed(2)}</td>
+            <td><strong>${p.stock}</strong> unid.</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function cargarTodo() {
+      try {
+        await cargarCategorias();
+        await cargarProductos();
+        actualizarEstado(true);
+      } catch (err) {
+        actualizarEstado(false);
+        mostrarMensaje("Error al conectar con http://localhost:8080. Verifica que el Gateway y CORS estén activos.", "err");
+      }
+    }
+
+    document.getElementById("formCategoria").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const nombre = document.getElementById("catNombre").value.trim();
+
+      try {
+        const res = await fetch(`${GATEWAY_URL}/categoria`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ nombre })
+        });
+
+        if (!res.ok) {
+          const errorTexto = await res.text();
+          mostrarMensaje(errorTexto || "Error al crear categoría", "err");
+          return;
+        }
+
+        document.getElementById("catNombre").value = "";
+        mostrarMensaje("Categoría creada correctamente.", "ok");
+        await cargarTodo();
+      } catch (err) {
+        mostrarMensaje("No se pudo conectar con ms-catalogo-service.", "err");
+      }
+    });
+
+    document.getElementById("formProducto").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        nombre: document.getElementById("prodNombre").value.trim(),
+        descripcion: document.getElementById("prodDescripcion").value.trim(),
+        precio: parseFloat(document.getElementById("prodPrecio").value),
+        stock: parseInt(document.getElementById("prodStock").value, 10),
+        categoriaId: parseInt(document.getElementById("prodCategoria").value, 10)
+      };
+
+      try {
+        const res = await fetch(`${GATEWAY_URL}/producto`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const errorTexto = await res.text();
+          mostrarMensaje(errorTexto || "Error al crear producto", "err");
+          return;
+        }
+
+        document.getElementById("formProducto").reset();
+        mostrarMensaje("Producto registrado correctamente.", "ok");
+        await cargarTodo();
+      } catch (err) {
+        mostrarMensaje("No se pudo conectar con ms-productos.", "err");
+      }
+    });
+
+    cargarTodo();
+  </script>
+</body>
+</html>
