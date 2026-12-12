@@ -5,12 +5,15 @@ import com.example.mscatalogoservice.entity.Categoria;
 import com.example.mscatalogoservice.feign.ProductoFeignClient;
 import com.example.mscatalogoservice.service.CategoriaService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@Slf4j
 @RestController
 @RequestMapping("/categoria")
 @RequiredArgsConstructor
@@ -19,6 +22,9 @@ public class CategoriaController {
     private final CategoriaService categoriaService;
     private final ProductoFeignClient productoFeignClient;
 
+    @Value("${server.port}") // <-- 4. Leer el puerto activo (8081 u 8084)
+    private String puerto;
+
     @GetMapping
     public ResponseEntity<List<Categoria>> listar() {
         return ResponseEntity.ok(categoriaService.listar());
@@ -26,6 +32,7 @@ public class CategoriaController {
 
     @GetMapping("/{id}")
     public ResponseEntity<?> buscar(@PathVariable Integer id) {
+        log.info("Categoria {} atendida por la instancia del puerto {}", id, puerto);
         return categoriaService.buscarPorId(id)
                 .<ResponseEntity<?>>map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
