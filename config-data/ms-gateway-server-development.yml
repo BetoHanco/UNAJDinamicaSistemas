@@ -55,8 +55,8 @@ spring:
                         uri: lb://ms-catalogo-service
                         predicates:
                           - Path=/categoria/**
-                      - id: ms-productos
-                        uri: lb://ms-productos
+                      - id: ms-producto-service
+                        uri: lb://ms-producto-service
                         predicates:
                           - Path=/producto/**
                       - id: ms-pedidos
